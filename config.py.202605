@@ -1,0 +1,67 @@
+"""
+Single source of truth for all pipeline settings.
+"""
+from dataclasses import dataclass
+from typing import Optional
+from enum import Enum
+
+class OCREngineType(Enum):
+    TESSERACT = "tesseract"
+    VLLM = "vllm"
+    OPENAI = "openai" 
+    SURYA = "surya"
+    MINERU = "mineru"
+    TWO_STAGE = "two_stage"
+
+
+@dataclass
+class PathConfig:
+    input_folder: str = "input_pdfs"
+    output_folder: str = "output_pdfs"
+
+
+@dataclass
+class RenderConfig:
+    dpi: int = 150
+    jpeg_quality: int = 80
+
+
+@dataclass
+class OCRConfig:
+    engine: OCREngineType = OCREngineType.VLLM
+    language: str = "eng"
+    confidence_threshold: int = 50
+
+
+@dataclass
+class VLLMConfig:
+    model_name: str = "Qwen/Qwen2-VL-7B-Instruct"
+    api_url: Optional[str] = None
+    max_tokens: int = 4096
+    temperature: float = 0.1
+
+
+@dataclass
+class MetadataConfig:
+    author: str = "Yan Han, The University of Arizona Libraries"
+    subject: str = " "
+    keywords: str = "OCR, accessibility, PDF/UA"
+    producer: str = "PDF Producer"
+    creator_tool: str = "Python Script"
+    language: str = "en-US"
+
+
+@dataclass
+class PipelineConfig:
+    paths: PathConfig = None
+    render: RenderConfig = None
+    ocr: OCRConfig = None
+    vllm: VLLMConfig = None
+    metadata: MetadataConfig = None
+
+    def __post_init__(self):
+        self.paths = self.paths or PathConfig()
+        self.render = self.render or RenderConfig()
+        self.ocr = self.ocr or OCRConfig()
+        self.vllm = self.vllm or VLLMConfig()
+        self.metadata = self.metadata or MetadataConfig()

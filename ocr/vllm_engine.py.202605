@@ -1,0 +1,90 @@
+"""
+VLLM Vision-Language Model OCR engine.
+Extracts BOTH structural blocks AND document-level metadata.
+"""
+import json
+import base64
+import io
+from typing import List, Dict, Any, Optional
+from PIL import Image
+
+# THIS MUST COME BEFORE THE ROLE_MAP DICTIONARY
+from models import (
+    PageOCRResult, SemanticBlock, OCRWord, BoundingBox,
+    SemanticRole, DocumentMetadata, MetadataField
+)
+from ocr.base_engine import BaseOCREngine
+from config import VLLMConfig
+
+
+ROLE_MAP = {
+    # Document-level
+    "title": SemanticRole.TITLE,
+    "subtitle": SemanticRole.SUBTITLE,
+
+    # Headings
+    "h1": SemanticRole.H1,
+    "h2": SemanticRole.H2,
+    "h3": SemanticRole.H3,
+    "h4": SemanticRole.H4,
+    "h5": SemanticRole.H5,
+    "h6": SemanticRole.H6,
+
+    # Body
+    "paragraph": SemanticRole.PARAGRAPH,
+    "abstract": SemanticRole.ABSTRACT,
+    "keywords": SemanticRole.KEYWORDS_BLOCK,
+    "blockquote": SemanticRole.BLOCKQUOTE,
+
+    # Lists
+    "list": SemanticRole.LIST,
+    "list_item": SemanticRole.LIST_ITEM,
+
+    # Tables (expanded)
+    "table": SemanticRole.TABLE,
+    "table_row": SemanticRole.TABLE_ROW,
+    "table_header": SemanticRole.TABLE_HEADER,
+    "table_cell": SemanticRole.TABLE_DATA,
+    "table_caption": SemanticRole.TABLE_CAPTION,
+    "table_column": SemanticRole.TABLE_COLUMN,
+
+    # Figures
+    "figure": SemanticRole.FIGURE,
+    "figure_caption": SemanticRole.FIGURE_CAPTION,
+
+    # Math & Science
+    "formula": SemanticRole.FORMULA,
+    "equation": SemanticRole.EQUATION,
+    "inline_equation": SemanticRole.EQUATION_INLINE,
+    "display_equation": SemanticRole.EQUATION_DISPLAY,
+    "chemical_formula": SemanticRole.CHEMICAL_FORMULA,
+
+    # Music
+    "music_notation": SemanticRole.MUSIC_NOTATION,
+    "music_score": SemanticRole.MUSIC_SCORE,
+    "lyrics": SemanticRole.MUSIC_LYRICS,
+
+    # Code
+    "code": SemanticRole.CODE_BLOCK,
+    "algorithm": SemanticRole.ALGORITHM,
+
+    # References
+    "footnote": SemanticRole.FOOTNOTE,
+    "endnote": SemanticRole.ENDNOTE,
+    "reference": SemanticRole.REFERENCE,
+    "bibliography": SemanticRole.BIBLIOGRAPHY,
+    "citation": SemanticRole.CITATION,
+
+    # Structure
+    "toc": SemanticRole.TOC,
+    "toc_item": SemanticRole.TOC_ITEM,
+    "index": SemanticRole.INDEX,
+    "appendix": SemanticRole.APPENDIX,
+
+    # Artifacts
+    "header": SemanticRole.HEADER,
+    "footer": SemanticRole.FOOTER,
+    "page_number": SemanticRole.PAGE_NUMBER,
+    "watermark": SemanticRole.WATERMARK,
+}
+
